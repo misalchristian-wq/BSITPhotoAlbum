@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Photo {
+  id              String     @id @default(cuid())
+  type            String     // "SOLO" | "GROUFIE"
+  status          String     // "PENDING" | "APPROVED" | "REJECTED"
+  imageUrl        String
+  cloudinaryId    String?
+  personName      String
+  caption         String
+  takenAt         String?
+  rotation        Float      @default(0)
+  tapeStyle       String     @default("washi-peach")
+  rejectionReason String?
+  submissionToken String?
+  tags            PhotoTag[]
+  createdAt       DateTime   @default(now())
+  reviewedAt      DateTime?
+
+  @@index([type, status])
+  @@index([status, createdAt])
+  @@index([submissionToken])
+}
+
+model CircleTag {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  label     String
+  isCurated Boolean    @default(false)
+  sortOrder Int        @default(100)
+  photos    PhotoTag[]
+  createdAt DateTime   @default(now())
+}
+
+model PhotoTag {
+  photoId String
+  tagId   String
+  photo   Photo     @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  tag     CircleTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([photoId, tagId])
+  @@index([tagId])
+}

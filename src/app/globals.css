@@ -1,0 +1,249 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+}
+
+/* Cozy warm wooden study desk — photorealistic sunlit day flat-lay */
+.desk-wood-day {
+  background-color: #c89f72;
+  background-image:
+    radial-gradient(ellipse at 50% 50%, rgba(255, 248, 234, 0.06) 0%, rgba(44, 24, 10, 0.18) 100%),
+    url("/desk/desk-day.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+/* Cozy evening dark-walnut study desk with real fairy lights & lamp glow */
+.desk-wood-evening {
+  background-color: #362014;
+  background-image:
+    radial-gradient(ellipse at 50% 50%, rgba(255, 206, 134, 0.05) 0%, rgba(12, 6, 3, 0.28) 100%),
+    url("/desk/desk-evening.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+/* Cream archival album paper texture */
+.paper-cream {
+  background-color: #fbf7ef;
+  background-image:
+    radial-gradient(rgba(139, 108, 76, 0.06) 1px, transparent 0),
+    linear-gradient(180deg, #fdfaf3 0%, #f7f0e2 100%);
+  background-size: 22px 22px, 100% 100%;
+}
+
+/* Woven hardcover linen texture */
+.linen-cover {
+  background-color: #cbbba4;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(92, 72, 54, 0.05) 0px,
+      rgba(92, 72, 54, 0.05) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 250, 240, 0.08) 0px,
+      rgba(255, 250, 240, 0.08) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(145deg, #d7cab5 0%, #beac93 100%);
+}
+
+/* Handheld instant Polaroid paper frame */
+.polaroid-shadow {
+  box-shadow:
+    0 12px 28px -8px rgba(42, 24, 12, 0.34),
+    0 4px 10px -2px rgba(42, 24, 12, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.polaroid-shadow-lifted {
+  box-shadow:
+    0 28px 54px -12px rgba(34, 18, 8, 0.48),
+    0 10px 22px -6px rgba(34, 18, 8, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Washi tape variants */
+.washi-tape {
+  position: relative;
+  opacity: 0.88;
+  backdrop-filter: blur(1px);
+  box-shadow: 0 1px 3px rgba(55, 36, 20, 0.14);
+}
+
+.washi-peach {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(241, 184, 159, 0.85) 0px,
+    rgba(241, 184, 159, 0.85) 6px,
+    rgba(252, 232, 219, 0.85) 6px,
+    rgba(252, 232, 219, 0.85) 12px
+  );
+}
+
+.washi-sage {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(176, 204, 181, 0.85) 0px,
+    rgba(176, 204, 181, 0.85) 6px,
+    rgba(232, 243, 232, 0.85) 6px,
+    rgba(232, 243, 232, 0.85) 12px
+  );
+}
+
+.washi-sky {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(168, 198, 224, 0.85) 0px,
+    rgba(168, 198, 224, 0.85) 6px,
+    rgba(230, 240, 248, 0.85) 6px,
+    rgba(230, 240, 248, 0.85) 12px
+  );
+}
+
+.washi-butter {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(242, 214, 146, 0.85) 0px,
+    rgba(242, 214, 146, 0.85) 6px,
+    rgba(253, 245, 217, 0.85) 6px,
+    rgba(253, 245, 217, 0.85) 12px
+  );
+}
+
+/* 3D Page Flip helpers */
+.book-perspective {
+  perspective: 2400px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Polaroid developing reveal */
+@keyframes polaroidDevelop {
+  0% {
+    filter: brightness(0.28) sepia(0.75) contrast(0.85) blur(4px);
+    transform: scale(0.96);
+  }
+  45% {
+    filter: brightness(0.72) sepia(0.35) contrast(0.95) blur(1px);
+  }
+  100% {
+    filter: brightness(1) sepia(0) contrast(1) blur(0);
+    transform: scale(1);
+  }
+}
+
+.animate-polaroid-develop {
+  animation: polaroidDevelop 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Fairy light twinkle for cozy evening desk mode */
+@keyframes fairyTwinkle {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-fairy {
+  animation: fairyTwinkle 3.4s ease-in-out infinite;
+}
+
+/* Hide scrollbars cleanly for horizontal pill bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Physical Closed Photo Album Anatomy */
+.album-spine-leather {
+  background: linear-gradient(
+    90deg,
+    #1b1411 0%,
+    #352923 22%,
+    #241b17 55%,
+    #140e0c 84%,
+    #3a2d26 92%,
+    #120d0b 100%
+  );
+  box-shadow:
+    inset -3px 0 6px rgba(0, 0, 0, 0.55),
+    inset 2px 0 4px rgba(255, 240, 220, 0.14);
+}
+
+.album-spine-emerald {
+  background: linear-gradient(
+    90deg,
+    #12201a 0%,
+    #274035 24%,
+    #1b2e25 56%,
+    #0e1914 84%,
+    #2f4c3f 92%,
+    #0c1611 100%
+  );
+  box-shadow:
+    inset -3px 0 6px rgba(0, 0, 0, 0.55),
+    inset 2px 0 4px rgba(220, 255, 240, 0.14);
+}
+
+/* Stacked paper pages visible along the bottom edge of a closed album */
+.album-page-block-bottom {
+  background-color: #ebe3d3;
+  background-image:
+    linear-gradient(180deg, rgba(64, 46, 30, 0.34) 0%, transparent 24%, rgba(64, 46, 30, 0.22) 100%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(130, 112, 88, 0.32) 0px,
+      rgba(130, 112, 88, 0.32) 1px,
+      rgba(250, 244, 232, 0.92) 1px,
+      rgba(250, 244, 232, 0.92) 3px
+    );
+}
+
+/* Stacked paper pages visible along the right edge of a closed album */
+.album-page-block-right {
+  background-color: #e6ddcb;
+  background-image:
+    linear-gradient(90deg, rgba(64, 46, 30, 0.32) 0%, transparent 35%, rgba(64, 46, 30, 0.18) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(130, 112, 88, 0.32) 0px,
+      rgba(130, 112, 88, 0.32) 1px,
+      rgba(250, 244, 232, 0.92) 1px,
+      rgba(250, 244, 232, 0.92) 3px
+    );
+}
+
+/* Metallic album corner protector sheen */
+.album-corner-metal {
+  background: linear-gradient(135deg, #f6f4ef 0%, #c8c1b5 45%, #8a8175 75%, #e8e2d7 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+}
