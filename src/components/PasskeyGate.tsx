@@ -18,12 +18,14 @@ import {
 
 interface PasskeyGateProps {
   eveningMode: boolean;
+  notice?: string | null;
   onToggleEvening: () => void;
-  onUnlocked: () => Promise<void> | void;
+  onUnlocked: (expiresAtMs: number | null) => Promise<void> | void;
 }
 
 export function PasskeyGate({
   eveningMode,
+  notice,
   onToggleEvening,
   onUnlocked,
 }: PasskeyGateProps) {
@@ -46,13 +48,19 @@ export function PasskeyGate({
       body: JSON.stringify({ passcode: inviteCode }),
     })
       .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
         if (res.ok) {
           const cleanUrl = window.location.pathname;
           window.history.replaceState({}, "", cleanUrl);
           setUnlocking(true);
-          await onUnlocked();
+          await onUnlocked(
+            typeof data.expiresAtMs === "number" ? data.expiresAtMs : null
+          );
         } else {
-          setError("That invite link passkey is no longer valid. Enter the current class passkey.");
+          setError(
+            data.error ||
+              "That invite link passkey is expired or invalid. Enter the current class passkey."
+          );
         }
       })
       .catch(() => {
@@ -83,7 +91,9 @@ export function PasskeyGate({
       }
 
       setUnlocking(true);
-      await onUnlocked();
+      await onUnlocked(
+        typeof data.expiresAtMs === "number" ? data.expiresAtMs : null
+      );
     } catch {
       setError("Network error while checking passkey.");
       setLoading(false);
@@ -217,6 +227,11 @@ export function PasskeyGate({
                 </div>
 
                 <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+                  {notice && !error && (
+                    <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-medium text-amber-900">
+                      {notice}
+                    </p>
+                  )}
                   <div>
                     <label
                       htmlFor="album-passkey-input"

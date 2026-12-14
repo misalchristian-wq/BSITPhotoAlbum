@@ -3,6 +3,7 @@ import {
   ADMIN_COOKIE_NAME,
   createSessionToken,
   getAdminPasscode,
+  getAdminSessionDurationMins,
   safeComparePasscode,
 } from "@/lib/auth";
 
@@ -18,14 +19,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const adminToken = createSessionToken("admin");
-    const response = NextResponse.json({ ok: true });
-    response.cookies.set(ADMIN_COOKIE_NAME, adminToken, {
+    const { token, expiresAtMs, maxAgeSecs } = createSessionToken("admin", {
+      version: 1,
+      durationMins: getAdminSessionDurationMins(),
+    });
+
+    const response = NextResponse.json({ ok: true, expiresAtMs });
+    response.cookies.set(ADMIN_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: maxAgeSecs,
     });
     return response;
   } catch {

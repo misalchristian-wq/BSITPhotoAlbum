@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
-import { isAdminAuthenticated, isClassAuthenticated } from "@/lib/auth";
+import { getClassSessionInfo, isAdminAuthenticated } from "@/lib/auth";
 import { isCloudinaryConfigured } from "@/lib/cloudinary";
 
 export async function GET() {
-  const [classAuthenticated, adminAuthenticated] = await Promise.all([
-    isClassAuthenticated(),
+  const [classInfo, adminAuthenticated] = await Promise.all([
+    getClassSessionInfo(),
     isAdminAuthenticated(),
   ]);
 
   return NextResponse.json({
-    classAuthenticated,
+    classAuthenticated: classInfo.authenticated,
+    classExpiresAtMs: classInfo.expiresAtMs,
     adminAuthenticated,
     cloudinaryConfigured: isCloudinaryConfigured(),
   });

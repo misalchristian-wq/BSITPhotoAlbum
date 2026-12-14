@@ -48,3 +48,12 @@ model PhotoTag {
   @@id([photoId, tagId])
   @@index([tagId])
 }
+
+model AccessConfig {
+  id                  String    @id @default("default")
+  activePasscode      String
+  passcodeExpiresAt   DateTime?
+  sessionVersion      Int       @default(1)
+  sessionDurationMins Int       @default(120)
+  updatedAt           DateTime  @updatedAt
+}

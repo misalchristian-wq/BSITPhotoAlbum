@@ -38,18 +38,24 @@ interface AlbumShellProps {
   initialPhotos: PhotoDTO[];
   initialTags: CircleTagDTO[];
   initialClassAuthenticated: boolean;
+  initialSessionExpiresAtMs: number | null;
 }
 
 export function AlbumShell({
   initialPhotos,
   initialTags,
   initialClassAuthenticated,
+  initialSessionExpiresAtMs,
 }: AlbumShellProps) {
   const [photos, setPhotos] = useState<PhotoDTO[]>(initialPhotos);
   const [tags, setTags] = useState<CircleTagDTO[]>(initialTags);
   const [classAuthenticated, setClassAuthenticated] = useState(
     initialClassAuthenticated
   );
+  const [sessionExpiresAtMs, setSessionExpiresAtMs] = useState<number | null>(
+    initialSessionExpiresAtMs
+  );
+  const [gateNotice, setGateNotice] = useState<string | null>(null);
 
   // Start on the PvZ-inspired 2-Album Index screen!
   const [activeView, setActiveView] = useState<ActiveView>("index");
@@ -121,12 +127,47 @@ export function AlbumShell({
     }
   }, [classAuthenticated, showToast]);
 
+  const handleSessionExpired = useCallback((reason?: string) => {
+    setClassAuthenticated(false);
+    setSessionExpiresAtMs(null);
+    setPhotos([]);
+    setTags([]);
+    setUploadOpen(false);
+    setLightboxPhotos([]);
+    setActiveView("index");
+    setGateNotice(
+      reason || "Your session expired. Please enter the current class passkey."
+    );
+  }, []);
+
+  // Automatically lock the screen when the classmate session timer expires
+  useEffect(() => {
+    if (!classAuthenticated || !sessionExpiresAtMs) return;
+    const msLeft = sessionExpiresAtMs - Date.now();
+    if (msLeft <= 0) {
+      handleSessionExpired();
+      return;
+    }
+    const timer = setTimeout(() => {
+      handleSessionExpired(
+        "Your session timed out for privacy. Enter the class passkey to continue."
+      );
+    }, Math.min(msLeft, 2147483647));
+    return () => clearTimeout(timer);
+  }, [classAuthenticated, sessionExpiresAtMs, handleSessionExpired]);
+
   const refreshData = useCallback(async () => {
     try {
       const [photosRes, tagsRes] = await Promise.all([
         fetch("/api/photos", { cache: "no-store" }),
         fetch("/api/tags", { cache: "no-store" }),
       ]);
+      if (photosRes.status === 401 || tagsRes.status === 401) {
+        handleSessionExpired(
+          "Session expired or rotated by admin — please enter the latest passkey."
+        );
+        return;
+      }
       if (photosRes.ok) {
         const pData = await photosRes.json();
         setPhotos(pData.photos || []);
@@ -138,7 +179,7 @@ export function AlbumShell({
     } catch {
       // ignore transient network errors
     }
-  }, []);
+  }, [handleSessionExpired]);
 
   const filteredPhotos = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -238,23 +279,31 @@ export function AlbumShell({
   const handleLockAlbum = useCallback(async () => {
     await fetch("/api/auth/class", { method: "DELETE" });
     setClassAuthenticated(false);
+    setSessionExpiresAtMs(null);
     setPhotos([]);
     setTags([]);
     setUploadOpen(false);
     setLightboxPhotos([]);
     setActiveView("index");
+    setGateNotice(null);
   }, []);
 
-  const handleGateUnlocked = useCallback(async () => {
-    await refreshData();
-    setClassAuthenticated(true);
-    showToast("Welcome to BSIT Friends! Choose an album to open.");
-  }, [refreshData, showToast]);
+  const handleGateUnlocked = useCallback(
+    async (expiresAtMs: number | null) => {
+      setGateNotice(null);
+      setSessionExpiresAtMs(expiresAtMs);
+      await refreshData();
+      setClassAuthenticated(true);
+      showToast("Welcome to BSIT Friends! Choose an album to open.");
+    },
+    [refreshData, showToast]
+  );
 
   if (!classAuthenticated) {
     return (
       <PasskeyGate
         eveningMode={eveningMode}
+        notice={gateNotice}
         onToggleEvening={() => setEveningMode((v) => !v)}
         onUnlocked={handleGateUnlocked}
       />
