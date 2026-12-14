@@ -117,9 +117,32 @@ export function AdminDashboard({
   }, []);
 
   useEffect(() => {
-    if (authenticated) {
-      loadAdminData();
-    }
+    if (!authenticated) return;
+    loadAdminData();
+
+    // Auto-logout /admin cleanly if the 1-hour admin session expires
+    const checkAdminSession = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/auth/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { adminAuthenticated?: boolean };
+        if (!data.adminAuthenticated) {
+          setAuthenticated(false);
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+
+    const interval = setInterval(checkAdminSession, 30_000);
+    window.addEventListener("focus", checkAdminSession);
+    document.addEventListener("visibilitychange", checkAdminSession);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", checkAdminSession);
+      document.removeEventListener("visibilitychange", checkAdminSession);
+    };
   }, [authenticated, loadAdminData]);
 
   const handleLogin = async (e: React.FormEvent) => {

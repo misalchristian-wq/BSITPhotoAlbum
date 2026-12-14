@@ -140,20 +140,81 @@ export function AlbumShell({
     );
   }, []);
 
-  // Automatically lock the screen when the classmate session timer expires
+  // Automatically lock the screen when the session expires OR admin rotates the session key
   useEffect(() => {
-    if (!classAuthenticated || !sessionExpiresAtMs) return;
-    const msLeft = sessionExpiresAtMs - Date.now();
-    if (msLeft <= 0) {
-      handleSessionExpired();
-      return;
+    if (!classAuthenticated) return;
+
+    let cancelled = false;
+
+    const verifyLiveSession = async () => {
+      if (cancelled) return;
+      if (sessionExpiresAtMs && Date.now() >= sessionExpiresAtMs) {
+        handleSessionExpired(
+          "Your session timed out for privacy. Enter the class passkey to continue."
+        );
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/auth/status", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          classAuthenticated?: boolean;
+          classExpiresAtMs?: number | null;
+        };
+        if (!data.classAuthenticated) {
+          handleSessionExpired(
+            "Your session expired or was locked by admin. Enter the current passkey."
+          );
+        } else if (
+          typeof data.classExpiresAtMs === "number" &&
+          data.classExpiresAtMs !== sessionExpiresAtMs
+        ) {
+          setSessionExpiresAtMs(data.classExpiresAtMs);
+        }
+      } catch {
+        // Ignore transient offline hiccups
+      }
+    };
+
+    // Exact timer for local expiry
+    let exactTimer: ReturnType<typeof setTimeout> | null = null;
+    if (sessionExpiresAtMs) {
+      const msLeft = sessionExpiresAtMs - Date.now();
+      if (msLeft <= 0) {
+        handleSessionExpired();
+        return;
+      }
+      exactTimer = setTimeout(() => {
+        handleSessionExpired(
+          "Your session timed out for privacy. Enter the class passkey to continue."
+        );
+      }, Math.min(msLeft, 2147483647));
     }
-    const timer = setTimeout(() => {
-      handleSessionExpired(
-        "Your session timed out for privacy. Enter the class passkey to continue."
-      );
-    }, Math.min(msLeft, 2147483647));
-    return () => clearTimeout(timer);
+
+    // Background heartbeat every 10s (only while tab is visible) to catch admin kick/expiry immediately
+    const heartbeat = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        verifyLiveSession();
+      }
+    }, 10_000);
+
+    // Also verify immediately whenever user switches back to the tab or wakes their phone
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        verifyLiveSession();
+      }
+    };
+    window.addEventListener("focus", onVisibilityOrFocus);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+
+    return () => {
+      cancelled = true;
+      if (exactTimer) clearTimeout(exactTimer);
+      clearInterval(heartbeat);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+    };
   }, [classAuthenticated, sessionExpiresAtMs, handleSessionExpired]);
 
   const refreshData = useCallback(async () => {
