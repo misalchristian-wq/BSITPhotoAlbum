@@ -372,16 +372,21 @@ export function UploadModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-3 sm:p-4 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-950/65 p-0 sm:p-4 backdrop-blur-sm overflow-y-auto"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 20 }}
+            initial={{ opacity: 0, scale: 0.96, y: 40 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            exit={{ opacity: 0, scale: 0.96, y: 30 }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative my-auto w-full max-w-lg rounded-3xl bg-[#fffaf3] p-5 sm:p-6 shadow-2xl border border-amber-900/15 max-h-[92vh] overflow-y-auto"
+            className="relative w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#fffaf3] p-5 sm:p-6 shadow-2xl border-t sm:border border-amber-900/15 max-h-[90vh] overflow-y-auto"
           >
+            {/* Mobile bottom-sheet drag pill */}
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-stone-300 sm:hidden"
+            />
             {/* Header */}
             <div className="flex items-center justify-between gap-2 pb-4 border-b border-stone-200/80">
               <div>
@@ -645,7 +650,7 @@ export function UploadModal({
                           ? "e.g. Bea Dela Cruz"
                           : "e.g. BSIT 4A Canteen Squad"
                       }
-                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/15"
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/15"
                     />
                     {photoType === "SOLO" && existingSoloNames.length > 0 && (
                       <>
@@ -674,7 +679,7 @@ export function UploadModal({
                       value={takenAt}
                       onChange={(e) => setTakenAt(e.target.value)}
                       placeholder="Dec 2026"
-                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/15"
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/15"
                     />
                   </div>
                 </div>
@@ -698,7 +703,7 @@ export function UploadModal({
                         ? "A short quote or favorite BSIT memory..."
                         : "Late night review and snack break with the best crew!"
                     }
-                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/15 resize-none"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/15 resize-none"
                   />
                 </div>
 
@@ -769,7 +774,7 @@ export function UploadModal({
                           }
                         }}
                         placeholder="Add custom circle #hashtag (e.g. #DormBoys)"
-                        className="flex-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none"
+                        className="flex-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-base sm:text-xs text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none"
                       />
                       <button
                         type="button"

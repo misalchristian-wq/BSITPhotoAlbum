@@ -30,6 +30,14 @@
   background-repeat: no-repeat;
 }
 
+/* Prevent iOS Safari zoomed background bug with fixed attachment */
+@media (max-width: 768px) {
+  .desk-wood-day,
+  .desk-wood-evening {
+    background-attachment: scroll;
+  }
+}
+
 /* Cream archival album paper texture */
 .paper-cream {
   background-color: #fbf7ef;

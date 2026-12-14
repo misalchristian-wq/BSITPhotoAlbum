@@ -139,26 +139,26 @@ function PhysicalAlbumBook({
         {scatteredBehind.map((photo, idx) => {
           const layouts = [
             {
-              pos: "-top-1 -left-2 sm:left-2",
-              rot: -14,
+              pos: "-top-1 left-2 sm:left-2",
+              rot: -12,
               hoverX: -8,
               hoverY: -6,
             },
             {
-              pos: "-top-3 right-0 sm:right-4",
-              rot: 11,
+              pos: "-top-2 right-2 sm:right-4",
+              rot: 10,
               hoverX: 8,
               hoverY: -6,
             },
             {
-              pos: "bottom-8 -left-3 sm:left-1",
-              rot: 9,
+              pos: "bottom-10 left-1 sm:left-1",
+              rot: 8,
               hoverX: -10,
               hoverY: 6,
             },
             {
-              pos: "bottom-6 -right-2 sm:right-2",
-              rot: -11,
+              pos: "bottom-8 right-1 sm:right-2",
+              rot: -10,
               hoverX: 10,
               hoverY: 6,
             },
@@ -218,7 +218,7 @@ function PhysicalAlbumBook({
           scale: isSelected ? 1 : hovered && !isLaunching ? 1.02 : 1,
         }}
         transition={{ type: "spring", stiffness: 250, damping: 22 }}
-        className="group relative z-10 w-full max-w-[400px] cursor-pointer select-none focus:outline-none"
+        className="group relative z-10 w-full max-w-[300px] sm:max-w-[400px] cursor-pointer select-none focus:outline-none"
       >
         {/* Deep Desk Cast Shadow */}
         <div

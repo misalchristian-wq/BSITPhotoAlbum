@@ -56,6 +56,7 @@ export function AlbumShell({
   const [prevView, setPrevView] = useState<ActiveView>("index");
   const [selectedCircleSlug, setSelectedCircleSlug] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [eveningMode, setEveningMode] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
 
@@ -268,11 +269,11 @@ export function AlbumShell({
           : "desk-wood-day text-stone-900"
       }`}
     >
-      {/* Main Content Container */}
-      <div className="relative z-10 mx-auto flex flex-1 w-full max-w-7xl flex-col px-3 sm:px-6 pt-4 pb-10">
+      {/* Main Content Container (extra bottom padding on mobile for floating app tab bar) */}
+      <div className="relative z-10 mx-auto flex flex-1 w-full max-w-7xl flex-col px-3 sm:px-6 pt-3 sm:pt-4 pb-24 md:pb-10">
         {/* Top Translucent Navigation Bar */}
-        <header className="sticky top-3 z-30 mx-auto rounded-2xl bg-[#fffaf2]/92 backdrop-blur-md px-3.5 py-2.5 shadow-[0_12px_32px_-10px_rgba(38,22,10,0.28)] border border-amber-950/10">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <header className="sticky top-2.5 sm:top-3 z-30 mx-auto w-full rounded-2xl bg-[#fffaf2]/92 backdrop-blur-md px-3 sm:px-3.5 py-2 sm:py-2.5 shadow-[0_12px_32px_-10px_rgba(38,22,10,0.28)] border border-amber-950/10">
+          <div className="flex items-center justify-between gap-2">
             {/* Brand -> returns to 2-Album Index */}
             <button
               type="button"
@@ -280,31 +281,32 @@ export function AlbumShell({
                 setActiveView("index");
                 setSelectedCircleSlug("all");
                 setSearchQuery("");
+                setMobileSearchOpen(false);
               }}
-              className="flex items-center gap-2.5 text-left group"
+              className="flex items-center gap-2 sm:gap-2.5 text-left group min-w-0"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-900/10 text-amber-900 group-hover:bg-amber-900/15 transition-colors">
-                <Camera className="h-5 w-5" />
+              <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-900/10 text-amber-900 group-hover:bg-amber-900/15 transition-colors">
+                <Camera className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
-              <div>
-                <h1 className="font-serif text-lg sm:text-xl font-bold leading-none text-stone-900">
+              <div className="min-w-0">
+                <h1 className="font-serif text-base sm:text-xl font-bold leading-none text-stone-900 truncate">
                   BSIT Friends
                 </h1>
-                <p className="text-[10px] font-medium text-stone-500 mt-0.5">
+                <p className="text-[10px] font-medium text-stone-500 mt-0.5 hidden sm:block">
                   Class Digital Albums
                 </p>
               </div>
             </button>
 
-            {/* Primary Navigation: Album Index | Solo Album | Groufie Album */}
+            {/* Desktop Primary Navigation: Album Index | Solo Album | Groufie Album */}
             <nav
               aria-label="Album selector"
-              className="order-3 lg:order-2 flex w-full lg:w-auto items-center justify-center rounded-xl bg-stone-200/75 p-1"
+              className="hidden md:flex items-center justify-center rounded-xl bg-stone-200/75 p-1"
             >
               <button
                 type="button"
                 onClick={() => switchView("index")}
-                className={`flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all ${
                   activeView === "index"
                     ? "bg-white text-stone-900 shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -316,7 +318,7 @@ export function AlbumShell({
               <button
                 type="button"
                 onClick={() => switchView("solo")}
-                className={`flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all ${
                   activeView === "solo"
                     ? "bg-white text-emerald-900 shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -328,7 +330,7 @@ export function AlbumShell({
               <button
                 type="button"
                 onClick={() => switchView("groufie")}
-                className={`flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all ${
                   activeView === "groufie" || activeView === "desk"
                     ? "bg-white text-[#9c4221] shadow-xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -344,8 +346,9 @@ export function AlbumShell({
             </nav>
 
             {/* Right Controls */}
-            <div className="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2">
-              <div className="relative hidden md:block w-44 xl:w-52">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Desktop Search */}
+              <div className="relative hidden lg:block w-44 xl:w-52">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
                 <input
                   type="text"
@@ -365,6 +368,20 @@ export function AlbumShell({
                   </button>
                 )}
               </div>
+
+              {/* Mobile/Tablet Search Toggle */}
+              <button
+                type="button"
+                onClick={() => setMobileSearchOpen((v) => !v)}
+                aria-label="Search friends or hashtags"
+                className={`flex lg:hidden h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                  mobileSearchOpen || searchQuery
+                    ? "bg-amber-700 text-white"
+                    : "bg-stone-200/75 text-stone-700 hover:bg-amber-100"
+                }`}
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
 
               <button
                 type="button"
@@ -403,7 +420,7 @@ export function AlbumShell({
                   type="button"
                   onClick={() => setStatusDrawerOpen(true)}
                   title="Check status of your submitted Solo photos"
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 hover:bg-emerald-200 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition-colors"
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 hover:bg-emerald-200 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition-colors"
                 >
                   <ClipboardCheck className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">My Solos</span>
@@ -416,7 +433,7 @@ export function AlbumShell({
               <Link
                 href="/admin"
                 title="Admin Solo Verification Studio"
-                className="inline-flex items-center gap-1 rounded-full bg-stone-200/75 hover:bg-stone-300/80 px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors"
+                className="inline-flex items-center gap-1 rounded-full bg-stone-200/75 hover:bg-stone-300/80 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors"
               >
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
                 <span className="hidden xl:inline">Verify</span>
@@ -432,18 +449,58 @@ export function AlbumShell({
                 <Lock className="h-3.5 w-3.5" />
               </button>
 
+              {/* Desktop Upload CTA (Mobile uses floating bottom app bar Upload CTA) */}
               <button
                 type="button"
                 onClick={() =>
                   handleOpenUpload(activeView === "solo" ? "SOLO" : "GROUFIE")
                 }
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#d96d43] hover:bg-[#c55d34] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-md transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#d96d43] hover:bg-[#c55d34] px-3.5 py-2 text-sm font-semibold text-white shadow-md transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 <span>Upload Photo</span>
               </button>
             </div>
           </div>
+
+          {/* Expandable Mobile/Tablet Search Input */}
+          <AnimatePresence>
+            {mobileSearchOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="overflow-hidden lg:hidden"
+              >
+                <div className="relative mt-2.5 pt-2 border-t border-stone-200/80">
+                  <Search className="pointer-events-none absolute left-3 top-[60%] h-4 w-4 -translate-y-1/2 text-stone-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      if (activeView === "index" && e.target.value.trim()) {
+                        setActiveView("solo");
+                      }
+                    }}
+                    placeholder="Search classmate name, caption, or #circle..."
+                    autoFocus
+                    className="w-full rounded-xl border border-stone-300 bg-white py-2 pl-9 pr-9 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-[60%] -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </header>
 
         {/* Circle of Friends Hybrid Hashtag Filter Bar (shown inside albums, hidden on landing page) */}
@@ -671,14 +728,72 @@ export function AlbumShell({
         onApprovedDetected={refreshData}
       />
 
-      {/* Toast Notification */}
+      {/* Floating Mobile App Bottom Tab Bar (thumb-friendly navigation on phones) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-3 inset-x-3 z-40 mx-auto max-w-md rounded-2xl bg-[#fffaf2]/95 backdrop-blur-lg px-2 py-1.5 shadow-[0_12px_34px_-6px_rgba(24,12,4,0.45)] border border-amber-950/15"
+      >
+        <div className="grid grid-cols-4 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => switchView("index")}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors ${
+              activeView === "index"
+                ? "bg-amber-900/10 text-stone-950"
+                : "text-stone-500"
+            }`}
+          >
+            <Library className="h-4 w-4" />
+            <span>Index</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchView("solo")}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors ${
+              activeView === "solo"
+                ? "bg-emerald-100/90 text-emerald-900"
+                : "text-stone-500"
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Solo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchView("groufie")}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors ${
+              activeView === "groufie" || activeView === "desk"
+                ? "bg-orange-100/90 text-[#9c4221]"
+                : "text-stone-500"
+            }`}
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>Groufie</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              handleOpenUpload(activeView === "solo" ? "SOLO" : "GROUFIE")
+            }
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#d96d43] active:scale-95 py-1.5 text-[11px] font-bold text-white shadow-sm transition-transform"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Upload</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Toast Notification (lifted above bottom tab bar on mobile) */}
       <AnimatePresence>
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.96 }}
-            className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 w-[92vw] max-w-md rounded-2xl bg-stone-900/95 px-4 py-3 text-center text-xs sm:text-sm font-medium text-amber-50 shadow-2xl border border-amber-200/20"
+            className="fixed bottom-20 md:bottom-5 left-1/2 z-50 -translate-x-1/2 w-[92vw] max-w-md rounded-2xl bg-stone-900/95 px-4 py-3 text-center text-xs sm:text-sm font-medium text-amber-50 shadow-2xl border border-amber-200/20"
           >
             {toast}
           </motion.div>

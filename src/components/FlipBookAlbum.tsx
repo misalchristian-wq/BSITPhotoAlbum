@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   Camera,
@@ -183,7 +183,16 @@ export function FlipBookAlbum({
     return built;
   }, [albumPhotos, soloGroups, isSolo]);
 
+  // Flattened list of real pages for the mobile single-page 3D flip-book
+  const mobilePages: AlbumPageData[] = useMemo(() => {
+    const all = spreads.flatMap((s) => [s.left, s.right]);
+    const real = all.filter((p) => p.kind !== "closing-page");
+    return real.length > 0 ? real : [all[0]];
+  }, [spreads]);
+
   const [spreadIndex, setSpreadIndex] = useState(0);
+  const [mobilePageIndex, setMobilePageIndex] = useState(0);
+  const [mobileDirection, setMobileDirection] = useState<1 | -1>(1);
   const [flipState, setFlipState] = useState<{
     direction: "next" | "prev";
     fromIndex: number;
@@ -191,10 +200,12 @@ export function FlipBookAlbum({
   } | null>(null);
 
   const dragStartX = useRef<number | null>(null);
+  const mobileDragStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setFlipState(null);
     setSpreadIndex(0);
+    setMobilePageIndex(0);
   }, [albumKind, activeCircleLabel]);
 
   useEffect(() => {
@@ -204,8 +215,31 @@ export function FlipBookAlbum({
     );
   }, [spreads.length]);
 
+  useEffect(() => {
+    setMobilePageIndex((prev) =>
+      prev >= mobilePages.length ? Math.max(0, mobilePages.length - 1) : prev
+    );
+  }, [mobilePages.length]);
+
   const canGoPrev = spreadIndex > 0 && !flipState;
   const canGoNext = spreadIndex < spreads.length - 1 && !flipState;
+
+  const canMobilePrev = mobilePageIndex > 0;
+  const canMobileNext = mobilePageIndex < mobilePages.length - 1;
+
+  const triggerMobileFlip = useCallback(
+    (direction: "next" | "prev") => {
+      const target =
+        direction === "next" ? mobilePageIndex + 1 : mobilePageIndex - 1;
+      if (target < 0 || target >= mobilePages.length) return;
+      if (soundEnabled) {
+        playPageFlipSound();
+      }
+      setMobileDirection(direction === "next" ? 1 : -1);
+      setMobilePageIndex(target);
+    },
+    [mobilePageIndex, mobilePages.length, soundEnabled]
+  );
 
   const triggerFlip = useCallback(
     (direction: "next" | "prev") => {
@@ -257,7 +291,20 @@ export function FlipBookAlbum({
   };
 
   const safeIndex = Math.min(spreadIndex, spreads.length - 1);
-  const currentSpread = spreads[safeIndex];
+  const safeMobileIndex = Math.min(mobilePageIndex, mobilePages.length - 1);
+  const currentMobilePage = mobilePages[safeMobileIndex];
+
+  const handleMobilePointerDown = (e: React.PointerEvent) => {
+    mobileDragStartX.current = e.clientX;
+  };
+
+  const handleMobilePointerUp = (e: React.PointerEvent) => {
+    if (mobileDragStartX.current === null) return;
+    const delta = e.clientX - mobileDragStartX.current;
+    mobileDragStartX.current = null;
+    if (delta < -45) triggerMobileFlip("next");
+    if (delta > 45) triggerMobileFlip("prev");
+  };
 
   const baseLeftPage =
     flipState?.direction === "prev"
@@ -721,19 +768,68 @@ export function FlipBookAlbum({
           )}
         </div>
 
-        {/* Mobile Stacked Book Spread */}
-        <div className="md:hidden space-y-3">
-          <div className="rounded-xl overflow-hidden shadow-md min-h-[440px]">
-            {renderPageContent(currentSpread.left, "left")}
-          </div>
-          <div className="rounded-xl overflow-hidden shadow-md min-h-[440px]">
-            {renderPageContent(currentSpread.right, "right")}
-          </div>
+        {/* Mobile True Single-Page Interactive 3D Flip-Book */}
+        <div
+          onPointerDown={handleMobilePointerDown}
+          onPointerUp={handleMobilePointerUp}
+          className="md:hidden book-perspective relative min-h-[500px] w-full overflow-hidden rounded-xl bg-[#f4ecdd] shadow-inner touch-pan-y"
+        >
+          {/* Left miniature leather spine edge on mobile pocket scrapbook */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute top-0 bottom-0 left-0 z-20 w-2.5 ${
+              isSolo ? "album-spine-emerald" : "album-spine-leather"
+            }`}
+          />
+
+          <AnimatePresence initial={false} mode="popLayout" custom={mobileDirection}>
+            <motion.div
+              key={currentMobilePage.id}
+              custom={mobileDirection}
+              variants={{
+                enter: (dir: 1 | -1) => ({
+                  rotateY: dir > 0 ? 55 : -75,
+                  x: dir > 0 ? 40 : -30,
+                  opacity: 0.4,
+                }),
+                center: {
+                  rotateY: 0,
+                  x: 0,
+                  opacity: 1,
+                },
+                exit: (dir: 1 | -1) => ({
+                  rotateY: dir > 0 ? -85 : 55,
+                  x: dir > 0 ? -35 : 40,
+                  opacity: 0.25,
+                }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.44, ease: [0.32, 0.0, 0.18, 1.0] }}
+              style={{ transformOrigin: "left center" }}
+              className="relative min-h-[500px] w-full pl-2"
+            >
+              {renderPageContent(currentMobilePage, "right")}
+
+              {/* Tap bottom-right curled corner to flip next on phone */}
+              {canMobileNext && (
+                <button
+                  type="button"
+                  onClick={() => triggerMobileFlip("next")}
+                  aria-label="Flip to next page"
+                  className="absolute bottom-0 right-0 z-20 h-14 w-14 overflow-hidden focus:outline-none"
+                >
+                  <span className="absolute bottom-0 right-0 h-10 w-10 origin-bottom-right bg-gradient-to-tl from-stone-300/95 via-amber-50 to-[#fcf8f0] shadow-[-4px_-4px_10px_rgba(45,28,15,0.25)] rounded-tl-2xl" />
+                </button>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </motion.div>
 
-      {/* Bottom Pagination Controls */}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+      {/* Desktop Pagination Controls */}
+      <div className="mt-5 hidden md:flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => triggerFlip("prev")}
@@ -759,6 +855,33 @@ export function FlipBookAlbum({
           className="inline-flex items-center gap-1.5 rounded-full bg-[#fffaf2]/92 hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed px-4 py-2 text-sm font-semibold text-stone-800 shadow-md border border-stone-900/10 transition-all"
         >
           Next Page
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Mobile Single-Page Pagination Controls */}
+      <div className="mt-4 flex md:hidden items-center justify-between gap-2 px-1">
+        <button
+          type="button"
+          onClick={() => triggerMobileFlip("prev")}
+          disabled={!canMobilePrev}
+          className="inline-flex items-center gap-1 rounded-full bg-[#fffaf2]/95 active:scale-95 disabled:opacity-40 px-4 py-2 text-xs font-semibold text-stone-800 shadow-md border border-stone-900/10 transition-all"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Prev
+        </button>
+
+        <div className="rounded-full bg-stone-950/50 backdrop-blur-sm px-3.5 py-1.5 text-[11px] font-medium text-amber-50 border border-white/15">
+          Page {safeMobileIndex + 1} of {mobilePages.length} · Swipe
+        </div>
+
+        <button
+          type="button"
+          onClick={() => triggerMobileFlip("next")}
+          disabled={!canMobileNext}
+          className="inline-flex items-center gap-1 rounded-full bg-[#fffaf2]/95 active:scale-95 disabled:opacity-40 px-4 py-2 text-xs font-semibold text-stone-800 shadow-md border border-stone-900/10 transition-all"
+        >
+          Next
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Calendar,
@@ -29,6 +29,7 @@ export function PolaroidLightbox({
 }: PolaroidLightboxProps) {
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const swipeStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setActiveIndex(initialIndex);
@@ -81,19 +82,54 @@ export function PolaroidLightbox({
           {hasMultiple && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#fffaf2]/92 px-4 py-1.5 text-xs font-semibold text-stone-800 shadow-lg"
+              className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#fffaf2]/95 px-3 py-1.5 text-xs font-semibold text-stone-800 shadow-lg"
             >
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveIndex((prev) => (prev - 1 + photos.length) % photos.length)
+                }
+                aria-label="Previous photo"
+                className="sm:hidden flex h-6 w-6 items-center justify-center rounded-full bg-stone-200/80 text-stone-800"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
               <Layers className="h-3.5 w-3.5 text-emerald-700" />
-              <span>{photo.personName}&apos;s Solo Collection</span>
+              <span className="max-w-[165px] sm:max-w-none truncate">
+                {photo.personName}&apos;s Solo Collection
+              </span>
               <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] text-white">
                 {safeIndex + 1} / {photos.length}
               </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveIndex((prev) => (prev + 1) % photos.length)
+                }
+                aria-label="Next photo"
+                className="sm:hidden flex h-6 w-6 items-center justify-center rounded-full bg-stone-200/80 text-stone-800"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
 
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex w-full max-w-2xl items-center justify-center gap-3"
+            onPointerDown={(e) => {
+              swipeStartX.current = e.clientX;
+            }}
+            onPointerUp={(e) => {
+              if (!hasMultiple || swipeStartX.current === null) return;
+              const delta = e.clientX - swipeStartX.current;
+              swipeStartX.current = null;
+              if (delta < -45) {
+                setActiveIndex((prev) => (prev + 1) % photos.length);
+              } else if (delta > 45) {
+                setActiveIndex((prev) => (prev - 1 + photos.length) % photos.length);
+              }
+            }}
+            className="relative flex w-full max-w-2xl items-center justify-center gap-3 touch-pan-y"
           >
             {/* Left Arrow for multi-photo stack */}
             {hasMultiple && (
@@ -126,7 +162,7 @@ export function PolaroidLightbox({
                 type="button"
                 onClick={onClose}
                 aria-label="Close photo preview"
-                className="absolute -right-3 -top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-stone-900 text-amber-50 shadow-lg hover:bg-stone-800 transition-colors"
+                className="absolute right-2 top-2 sm:-right-3 sm:-top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-stone-900/90 text-amber-50 shadow-lg hover:bg-stone-800 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>

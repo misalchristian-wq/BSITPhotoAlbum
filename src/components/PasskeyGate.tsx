@@ -165,7 +165,7 @@ export function PasskeyGate({
           {/* Front Hardcover Surface */}
           <div className="relative flex overflow-hidden rounded-l-[9px] rounded-r-[5px] border border-black/30">
             {/* Left Stitched Leather Spine */}
-            <div className="album-spine-leather relative w-[44px] sm:w-[48px] shrink-0 flex flex-col items-center justify-between py-8">
+            <div className="album-spine-leather relative w-[34px] sm:w-[48px] shrink-0 flex flex-col items-center justify-between py-8">
               <span className="h-[2px] w-7 rounded-full bg-amber-200/30" />
               <span
                 style={{ writingMode: "vertical-rl" }}
@@ -234,7 +234,7 @@ export function PasskeyGate({
                         placeholder="Enter BSIT class passkey"
                         autoFocus
                         required
-                        className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-9 pr-10 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-700/20"
+                        className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-9 pr-10 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-700/20"
                       />
                       <button
                         type="button"
