@@ -15,6 +15,7 @@ import {
   Link2,
   Loader2,
   LogOut,
+  Pencil,
   Pin,
   PinOff,
   Plus,
@@ -24,9 +25,14 @@ import {
   Sparkles,
   Trash2,
   UserCheck,
+  Users,
   XCircle,
 } from "lucide-react";
 import type { CircleTagDTO, PhotoDTO } from "@/lib/types";
+import {
+  findSimilarSoloNames,
+  isExactExistingSoloName,
+} from "@/lib/nameMatch";
 
 interface AccessConfigDTO {
   activePasscode: string;
@@ -70,6 +76,11 @@ export function AdminDashboard({
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
+  const [pendingNameDrafts, setPendingNameDrafts] = useState<
+    Record<string, string>
+  >({});
+  const [editingLibraryId, setEditingLibraryId] = useState<string | null>(null);
+  const [libraryNameDraft, setLibraryNameDraft] = useState<string>("");
   const [newCircleInput, setNewCircleInput] = useState("");
   const [libraryFilter, setLibraryFilter] = useState<"ALL" | "SOLO" | "GROUFIE">("ALL");
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
@@ -177,13 +188,45 @@ export function AdminDashboard({
   const handleApprove = async (photo: PhotoDTO) => {
     setBusyId(photo.id);
     try {
+      const editedName = (
+        pendingNameDrafts[photo.id] ?? photo.personName
+      ).trim();
       const res = await fetch(`/api/admin/photos/${photo.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "approve" }),
+        body: JSON.stringify({
+          action: "approve",
+          personName: editedName || photo.personName,
+        }),
       });
       if (res.ok) {
-        flashBanner(`Approved ${photo.personName}'s solo photo — now live in Solo Section!`);
+        flashBanner(
+          `Approved ${editedName || photo.personName}'s solo photo — now live in Solo Album!`
+        );
+        await loadAdminData();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRenamePublished = async (photo: PhotoDTO, nextName?: string) => {
+    const cleaned = (nextName ?? libraryNameDraft).trim();
+    if (!cleaned) return;
+    setBusyId(photo.id);
+    try {
+      const res = await fetch(`/api/admin/photos/${photo.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update",
+          personName: cleaned,
+        }),
+      });
+      if (res.ok) {
+        setEditingLibraryId(null);
+        setLibraryNameDraft("");
+        flashBanner(`Updated name to "${cleaned}" — stacked automatically!`);
         await loadAdminData();
       }
     } finally {
@@ -387,10 +430,9 @@ export function AdminDashboard({
                   type="password"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter ADMIN_PASSCODE"
                   required
                   autoFocus
-                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-9 pr-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-9 pr-3.5 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                 />
               </div>
             </div>
@@ -417,6 +459,14 @@ export function AdminDashboard({
 
   const filteredPublished = approved.filter((p) =>
     libraryFilter === "ALL" ? true : p.type === libraryFilter
+  );
+
+  const existingSoloNames = Array.from(
+    new Map(
+      approved
+        .filter((p) => p.type === "SOLO")
+        .map((p) => [p.personName.trim().toLowerCase(), p.personName.trim()])
+    ).values()
   );
 
   return (
@@ -597,106 +647,165 @@ export function AdminDashboard({
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {pending.map((photo) => (
-                  <article
-                    key={photo.id}
-                    className="rounded-3xl bg-[#fffaf3] p-5 shadow-lg border border-amber-900/15 flex flex-col gap-4"
-                  >
-                    <div className="flex flex-col sm:flex-row gap-4">
-                      <div className="w-full sm:w-44 aspect-[4/5] shrink-0 overflow-hidden rounded-2xl bg-stone-100 border border-stone-200 shadow-xs">
-                        <img
-                          src={photo.imageUrl}
-                          alt={photo.personName}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
+                {pending.map((photo) => {
+                  const currentDraftName =
+                    pendingNameDrafts[photo.id] ?? photo.personName;
+                  const exactMatch = isExactExistingSoloName(
+                    currentDraftName,
+                    existingSoloNames
+                  );
+                  const similarMatches = exactMatch
+                    ? []
+                    : findSimilarSoloNames(currentDraftName, existingSoloNames);
 
-                      <div className="flex-1 space-y-2.5">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                          Human Check: Verify 1 Person Only
-                        </span>
-                        <h3 className="font-serif text-xl font-bold text-stone-900">
-                          {photo.personName}
-                        </h3>
-                        <p className="font-hand text-xl text-stone-700 leading-snug">
-                          &ldquo;{photo.caption}&rdquo;
-                        </p>
-                        <div className="flex flex-wrap gap-1">
-                          {photo.tags.map((t) => (
-                            <span
-                              key={t.id}
-                              className="rounded-full bg-amber-100/80 px-2.5 py-0.5 text-xs font-medium text-amber-950"
-                            >
-                              {t.label}
-                            </span>
-                          ))}
+                  return (
+                    <article
+                      key={photo.id}
+                      className="rounded-3xl bg-[#fffaf3] p-5 shadow-lg border border-amber-900/15 flex flex-col gap-4"
+                    >
+                      <div className="flex flex-col sm:flex-row gap-4">
+                        <div className="w-full sm:w-44 aspect-[4/5] shrink-0 overflow-hidden rounded-2xl bg-stone-100 border border-stone-200 shadow-xs">
+                          <img
+                            src={photo.imageUrl}
+                            alt={photo.personName}
+                            className="h-full w-full object-cover"
+                          />
                         </div>
-                        <p className="text-[11px] text-stone-400">
-                          Uploaded {new Date(photo.createdAt).toLocaleString()}
-                        </p>
+
+                        <div className="flex-1 space-y-2.5">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                            Human Check: Verify 1 Person Only
+                          </span>
+
+                          {/* Editable name field so admin can fix typos/merge before approving */}
+                          <div>
+                            <label className="block text-[10px] uppercase tracking-wider font-semibold text-stone-400 mb-1">
+                              Classmate Name (editable before approve)
+                            </label>
+                            <input
+                              type="text"
+                              value={currentDraftName}
+                              onChange={(e) =>
+                                setPendingNameDrafts((prev) => ({
+                                  ...prev,
+                                  [photo.id]: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-xl border border-stone-300 bg-white px-3 py-1.5 font-serif text-base font-bold text-stone-900 focus:border-emerald-600 focus:outline-none"
+                            />
+                            {exactMatch && (
+                              <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                                <Users className="h-3 w-3" />
+                                Will merge into <strong>{exactMatch}</strong>&apos;s
+                                fanned stack
+                              </p>
+                            )}
+                            {similarMatches.length > 0 && (
+                              <div className="mt-1.5 rounded-xl bg-amber-50 border border-amber-300/80 p-2 space-y-1">
+                                <p className="text-[11px] font-semibold text-amber-950">
+                                  Possible typo — merge with existing classmate?
+                                </p>
+                                <div className="flex flex-wrap gap-1">
+                                  {similarMatches.map((match) => (
+                                    <button
+                                      key={match}
+                                      type="button"
+                                      onClick={() =>
+                                        setPendingNameDrafts((prev) => ({
+                                          ...prev,
+                                          [photo.id]: match,
+                                        }))
+                                      }
+                                      className="rounded-full bg-amber-700 hover:bg-amber-800 px-2.5 py-0.5 text-[11px] font-semibold text-white transition-colors"
+                                    >
+                                      Merge → {match}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          <p className="font-hand text-xl text-stone-700 leading-snug">
+                            &ldquo;{photo.caption}&rdquo;
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {photo.tags.map((t) => (
+                              <span
+                                key={t.id}
+                                className="rounded-full bg-amber-100/80 px-2.5 py-0.5 text-xs font-medium text-amber-950"
+                              >
+                                {t.label}
+                              </span>
+                            ))}
+                          </div>
+                          <p className="text-[11px] text-stone-400">
+                            Uploaded {new Date(photo.createdAt).toLocaleString()}
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Approve / Reject Controls */}
-                    <div className="space-y-3 pt-3 border-t border-stone-200">
-                      <button
-                        type="button"
-                        disabled={busyId === photo.id}
-                        onClick={() => handleApprove(photo)}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        Confirm 1 Person & Approve Solo
-                      </button>
+                      {/* Approve / Reject Controls */}
+                      <div className="space-y-3 pt-3 border-t border-stone-200">
+                        <button
+                          type="button"
+                          disabled={busyId === photo.id}
+                          onClick={() => handleApprove(photo)}
+                          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          Confirm 1 Person &amp; Approve Solo
+                        </button>
 
-                      <div className="space-y-2 rounded-2xl bg-rose-50/70 border border-rose-200/70 p-3">
-                        <p className="text-[11px] font-semibold text-rose-900">
-                          Or reject with feedback:
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {PRESET_REJECTION_REASONS.map((reason, idx) => (
+                        <div className="space-y-2 rounded-2xl bg-rose-50/70 border border-rose-200/70 p-3">
+                          <p className="text-[11px] font-semibold text-rose-900">
+                            Or reject with feedback:
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {PRESET_REJECTION_REASONS.map((reason, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                disabled={busyId === photo.id}
+                                onClick={() => handleReject(photo, reason)}
+                                className="rounded-lg bg-white hover:bg-rose-100 border border-rose-200 px-2.5 py-1 text-[11px] font-medium text-rose-800 text-left transition-colors"
+                              >
+                                {idx === 0
+                                  ? "2+ People (Use Groufies)"
+                                  : idx === 1
+                                  ? "Blurry / Unclear"
+                                  : "Duplicate"}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              value={rejectDrafts[photo.id] || ""}
+                              onChange={(e) =>
+                                setRejectDrafts((prev) => ({
+                                  ...prev,
+                                  [photo.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Custom rejection reason..."
+                              className="flex-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:border-rose-400"
+                            />
                             <button
-                              key={idx}
                               type="button"
                               disabled={busyId === photo.id}
-                              onClick={() => handleReject(photo, reason)}
-                              className="rounded-lg bg-white hover:bg-rose-100 border border-rose-200 px-2.5 py-1 text-[11px] font-medium text-rose-800 text-left transition-colors"
+                              onClick={() => handleReject(photo)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white"
                             >
-                              {idx === 0
-                                ? "2+ People (Use Groufies)"
-                                : idx === 1
-                                ? "Blurry / Unclear"
-                                : "Duplicate"}
+                              <XCircle className="h-3.5 w-3.5" />
+                              Reject
                             </button>
-                          ))}
-                        </div>
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={rejectDrafts[photo.id] || ""}
-                            onChange={(e) =>
-                              setRejectDrafts((prev) => ({
-                                ...prev,
-                                [photo.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Custom rejection reason..."
-                            className="flex-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:border-rose-400"
-                          />
-                          <button
-                            type="button"
-                            disabled={busyId === photo.id}
-                            onClick={() => handleReject(photo)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white"
-                          >
-                            <XCircle className="h-3.5 w-3.5" />
-                            Reject
-                          </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -728,48 +837,122 @@ export function AdminDashboard({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredPublished.map((photo) => (
-                <div
-                  key={photo.id}
-                  className="flex gap-3 rounded-2xl bg-white p-3 border border-stone-200 shadow-xs"
-                >
-                  <img
-                    src={photo.imageUrl}
-                    alt={photo.personName}
-                    className="h-24 w-24 shrink-0 rounded-xl object-cover bg-stone-100"
-                  />
-                  <div className="min-w-0 flex-1 flex flex-col justify-between">
-                    <div>
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          photo.type === "SOLO"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-orange-100 text-orange-800"
-                        }`}
-                      >
-                        {photo.type}
-                      </span>
-                      <p className="mt-1 truncate font-serif text-sm font-bold text-stone-900">
-                        {photo.personName}
-                      </p>
-                      <p className="text-xs text-stone-500 line-clamp-2">
-                        {photo.caption}
-                      </p>
-                    </div>
-                    <div className="flex justify-end pt-1">
-                      <button
-                        type="button"
-                        disabled={busyId === photo.id}
-                        onClick={() => handleDeletePhoto(photo)}
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Remove
-                      </button>
+              {filteredPublished.map((photo) => {
+                const isEditing = editingLibraryId === photo.id;
+                const libSuggestions =
+                  isEditing && photo.type === "SOLO"
+                    ? findSimilarSoloNames(libraryNameDraft, existingSoloNames)
+                    : [];
+
+                return (
+                  <div
+                    key={photo.id}
+                    className="flex gap-3 rounded-2xl bg-white p-3 border border-stone-200 shadow-xs"
+                  >
+                    <img
+                      src={photo.imageUrl}
+                      alt={photo.personName}
+                      className="h-24 w-24 shrink-0 rounded-xl object-cover bg-stone-100"
+                    />
+                    <div className="min-w-0 flex-1 flex flex-col justify-between">
+                      <div>
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            photo.type === "SOLO"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-orange-100 text-orange-800"
+                          }`}
+                        >
+                          {photo.type}
+                        </span>
+
+                        {isEditing ? (
+                          <div className="mt-1.5 space-y-1.5">
+                            <input
+                              type="text"
+                              value={libraryNameDraft}
+                              onChange={(e) =>
+                                setLibraryNameDraft(e.target.value)
+                              }
+                              className="w-full rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold text-stone-900 focus:border-emerald-600 focus:outline-none"
+                            />
+                            {libSuggestions.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {libSuggestions.map((match) => (
+                                  <button
+                                    key={match}
+                                    type="button"
+                                    onClick={() =>
+                                      handleRenamePublished(photo, match)
+                                    }
+                                    className="rounded-full bg-amber-100 hover:bg-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-950"
+                                  >
+                                    → {match}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                disabled={busyId === photo.id}
+                                onClick={() => handleRenamePublished(photo)}
+                                className="rounded-lg bg-emerald-700 hover:bg-emerald-800 px-2 py-1 text-[10px] font-semibold text-white"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingLibraryId(null);
+                                  setLibraryNameDraft("");
+                                }}
+                                className="rounded-lg bg-stone-100 hover:bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-700"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="mt-1 truncate font-serif text-sm font-bold text-stone-900">
+                              {photo.personName}
+                            </p>
+                            <p className="text-xs text-stone-500 line-clamp-2">
+                              {photo.caption}
+                            </p>
+                          </>
+                        )}
+                      </div>
+
+                      {!isEditing && (
+                        <div className="flex justify-end gap-1 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingLibraryId(photo.id);
+                              setLibraryNameDraft(photo.personName);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-100"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Rename
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === photo.id}
+                            onClick={() => handleDeletePhoto(photo)}
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Remove
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}

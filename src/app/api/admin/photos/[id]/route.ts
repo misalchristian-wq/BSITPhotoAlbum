@@ -31,12 +31,17 @@ export async function PATCH(
     };
 
     if (body.action === "approve") {
+      const updatedName =
+        typeof body.personName === "string" && body.personName.trim()
+          ? body.personName.trim().slice(0, 60)
+          : undefined;
       const updated = await prisma.photo.update({
         where: { id },
         data: {
           status: "APPROVED",
           rejectionReason: null,
           reviewedAt: new Date(),
+          ...(updatedName ? { personName: updatedName } : {}),
         },
         include: { tags: { include: { tag: true } } },
       });

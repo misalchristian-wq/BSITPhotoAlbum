@@ -17,6 +17,10 @@ import type { CircleTagDTO, PhotoDTO, PhotoType } from "@/lib/types";
 import { normalizeTagInput } from "@/lib/tags";
 import { playPolaroidClickSound } from "@/lib/sound";
 import { compressPhotoForUpload } from "@/lib/compressImage";
+import {
+  findSimilarSoloNames,
+  isExactExistingSoloName,
+} from "@/lib/nameMatch";
 
 const MAX_FILES_PER_BATCH = 10;
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // Large phone photos auto-compress before upload
@@ -99,6 +103,22 @@ export function UploadModal({
   }, []);
 
   const curatedTags = useMemo(() => tags.filter((t) => t.isCurated), [tags]);
+
+  const exactSoloMatch = useMemo(
+    () =>
+      photoType === "SOLO"
+        ? isExactExistingSoloName(personName, existingSoloNames)
+        : null,
+    [photoType, personName, existingSoloNames]
+  );
+
+  const similarSoloMatches = useMemo(
+    () =>
+      photoType === "SOLO" && !exactSoloMatch
+        ? findSimilarSoloNames(personName, existingSoloNames)
+        : [],
+    [photoType, personName, existingSoloNames, exactSoloMatch]
+  );
 
   const autocompleteMatches = useMemo(() => {
     const q = customTagInput.trim().toLowerCase().replace(/^#+/, "");
@@ -437,10 +457,10 @@ export function UploadModal({
                     type="password"
                     value={passcode}
                     onChange={(e) => setPasscode(e.target.value)}
-                    placeholder="e.g. BSIT2026"
+                    placeholder="Enter class passkey"
                     required
                     autoFocus
-                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/20"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-600/20"
                   />
                 </div>
 
@@ -659,9 +679,38 @@ export function UploadModal({
                             <option key={name} value={name} />
                           ))}
                         </datalist>
-                        <p className="mt-1 text-[10px] text-stone-500">
-                          Tip: Use the same name to fan multiple solo photos together!
-                        </p>
+
+                        {exactSoloMatch ? (
+                          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                            <Check className="h-3.5 w-3.5 shrink-0" />
+                            Will fan together with{" "}
+                            <strong>{exactSoloMatch}</strong>&apos;s existing solo
+                            photos!
+                          </p>
+                        ) : similarSoloMatches.length > 0 ? (
+                          <div className="mt-2 rounded-xl bg-amber-50 border border-amber-300/80 p-2.5 space-y-1.5">
+                            <p className="text-[11px] font-semibold text-amber-950">
+                              Already in Solo Album? Tap to avoid a duplicate page:
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {similarSoloMatches.map((match) => (
+                                <button
+                                  key={match}
+                                  type="button"
+                                  onClick={() => setPersonName(match)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-amber-700 hover:bg-amber-800 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs transition-colors"
+                                >
+                                  Use &ldquo;{match}&rdquo;
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-[10px] text-stone-500">
+                            Tip: Use the exact same name to fan multiple solo photos
+                            together!
+                          </p>
+                        )}
                       </>
                     )}
                   </div>
