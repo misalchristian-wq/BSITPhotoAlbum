@@ -746,7 +746,9 @@ export function AlbumShell({
                   activeCircleLabel={activeCircleTag?.label || null}
                   soundEnabled={soundEnabled}
                   newlyUploadedId={newlyUploadedId}
-                  animateOpen
+                  animateOpen={
+                    typeof window === "undefined" || window.innerWidth >= 768
+                  }
                   onSelectPhoto={(photo) => setLightboxPhotos([photo])}
                   onSelectSoloGroup={(group) => setLightboxPhotos(group.photos)}
                   onTagClick={handleTagClick}
@@ -774,7 +776,9 @@ export function AlbumShell({
                   activeCircleLabel={activeCircleTag?.label || null}
                   soundEnabled={soundEnabled}
                   newlyUploadedId={newlyUploadedId}
-                  animateOpen
+                  animateOpen={
+                    typeof window === "undefined" || window.innerWidth >= 768
+                  }
                   onSelectPhoto={(photo) => setLightboxPhotos([photo])}
                   onTagClick={handleTagClick}
                   onOpenUpload={() => handleOpenUpload("GROUFIE")}

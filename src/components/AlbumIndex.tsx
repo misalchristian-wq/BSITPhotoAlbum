@@ -490,6 +490,15 @@ export function AlbumIndex({
 
   const triggerOpen = (kind: "solo" | "groufie") => {
     if (launching) return;
+    // On mobile (<768px), open immediately with no swipe/zoom delay
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      if (kind === "solo") {
+        onOpenSoloAlbum();
+      } else {
+        onOpenGroufieAlbum();
+      }
+      return;
+    }
     setLaunching(kind);
     timerRef.current = setTimeout(() => {
       if (kind === "solo") {

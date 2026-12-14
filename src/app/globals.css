@@ -30,11 +30,22 @@
   background-repeat: no-repeat;
 }
 
-/* Prevent iOS Safari zoomed background bug with fixed attachment */
-@media (max-width: 768px) {
+/* Mobile: disable heavy animations & transitions for instant, lag-free browsing */
+@media (max-width: 767px) {
   .desk-wood-day,
   .desk-wood-evening {
     background-attachment: scroll;
+  }
+
+  .animate-polaroid-develop,
+  .animate-fairy {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }
 

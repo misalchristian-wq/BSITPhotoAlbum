@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   Camera,
@@ -192,7 +192,6 @@ export function FlipBookAlbum({
 
   const [spreadIndex, setSpreadIndex] = useState(0);
   const [mobilePageIndex, setMobilePageIndex] = useState(0);
-  const [mobileDirection, setMobileDirection] = useState<1 | -1>(1);
   const [flipState, setFlipState] = useState<{
     direction: "next" | "prev";
     fromIndex: number;
@@ -235,7 +234,6 @@ export function FlipBookAlbum({
       if (soundEnabled) {
         playPageFlipSound();
       }
-      setMobileDirection(direction === "next" ? 1 : -1);
       setMobilePageIndex(target);
     },
     [mobilePageIndex, mobilePages.length, soundEnabled]
@@ -768,11 +766,11 @@ export function FlipBookAlbum({
           )}
         </div>
 
-        {/* Mobile True Single-Page Interactive 3D Flip-Book */}
+        {/* Mobile Instant Single-Page Scrapbook (no animation on mobile for snappy performance) */}
         <div
           onPointerDown={handleMobilePointerDown}
           onPointerUp={handleMobilePointerUp}
-          className="md:hidden book-perspective relative min-h-[500px] w-full overflow-hidden rounded-xl bg-[#f4ecdd] shadow-inner touch-pan-y"
+          className="md:hidden relative min-h-[500px] w-full overflow-hidden rounded-xl bg-[#f4ecdd] shadow-inner touch-pan-y"
         >
           {/* Left miniature leather spine edge on mobile pocket scrapbook */}
           <div
@@ -782,49 +780,24 @@ export function FlipBookAlbum({
             }`}
           />
 
-          <AnimatePresence initial={false} mode="popLayout" custom={mobileDirection}>
-            <motion.div
-              key={currentMobilePage.id}
-              custom={mobileDirection}
-              variants={{
-                enter: (dir: 1 | -1) => ({
-                  rotateY: dir > 0 ? 55 : -75,
-                  x: dir > 0 ? 40 : -30,
-                  opacity: 0.4,
-                }),
-                center: {
-                  rotateY: 0,
-                  x: 0,
-                  opacity: 1,
-                },
-                exit: (dir: 1 | -1) => ({
-                  rotateY: dir > 0 ? -85 : 55,
-                  x: dir > 0 ? -35 : 40,
-                  opacity: 0.25,
-                }),
-              }}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.44, ease: [0.32, 0.0, 0.18, 1.0] }}
-              style={{ transformOrigin: "left center" }}
-              className="relative min-h-[500px] w-full pl-2"
-            >
-              {renderPageContent(currentMobilePage, "right")}
+          <div
+            key={currentMobilePage.id}
+            className="relative min-h-[500px] w-full pl-2"
+          >
+            {renderPageContent(currentMobilePage, "right")}
 
-              {/* Tap bottom-right curled corner to flip next on phone */}
-              {canMobileNext && (
-                <button
-                  type="button"
-                  onClick={() => triggerMobileFlip("next")}
-                  aria-label="Flip to next page"
-                  className="absolute bottom-0 right-0 z-20 h-14 w-14 overflow-hidden focus:outline-none"
-                >
-                  <span className="absolute bottom-0 right-0 h-10 w-10 origin-bottom-right bg-gradient-to-tl from-stone-300/95 via-amber-50 to-[#fcf8f0] shadow-[-4px_-4px_10px_rgba(45,28,15,0.25)] rounded-tl-2xl" />
-                </button>
-              )}
-            </motion.div>
-          </AnimatePresence>
+            {/* Tap bottom-right curled corner to jump to next page on phone */}
+            {canMobileNext && (
+              <button
+                type="button"
+                onClick={() => triggerMobileFlip("next")}
+                aria-label="Go to next page"
+                className="absolute bottom-0 right-0 z-20 h-14 w-14 overflow-hidden focus:outline-none"
+              >
+                <span className="absolute bottom-0 right-0 h-10 w-10 origin-bottom-right bg-gradient-to-tl from-stone-300/95 via-amber-50 to-[#fcf8f0] shadow-[-4px_-4px_10px_rgba(45,28,15,0.25)] rounded-tl-2xl" />
+              </button>
+            )}
+          </div>
         </div>
       </motion.div>
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MobileMotionProvider } from "@/components/MobileMotionProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-sans antialiased selection:bg-amber-200/70 selection:text-stone-900">
-        {children}
+        <MobileMotionProvider>{children}</MobileMotionProvider>
       </body>
     </html>
   );
